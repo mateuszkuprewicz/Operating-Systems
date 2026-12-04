@@ -1,53 +1,69 @@
-# Operating Systems Learning Projects
+# Operating Systems exercises
 
-This repository contains a collection of small C programs that I wrote as exercises while learning about Operating Systems. These projects cover various fundamental concepts such as file system navigation, memory mapping, inter-process communication, and network programming.
+This repository contains five small C projects built around operating-systems topics: directory traversal, processes and signals, memory mapping, threads, and network sockets. Each project has its own `Makefile` and can be built independently.
 
-## Projects Overview
+## Projects
 
-Here is a breakdown of the programs included in this repository and what they do:
+### Directory Scan
 
-1.  **Directory Scan**
-    * This program demonstrates file system traversal. It scans a directory (and potentially subdirectories) to list its contents, showing how to interact with directory structures and file metadata at the system call level.
-    * **Key Concepts:** Directory structures, file permissions, POSIX directory APIs (`opendir`, `readdir`, `stat`).
-2.  **Processes and Signals**
-    * This program explores process creation, management, and inter-process communication (IPC) using signals. It illustrates how an operating system spawns processes, manages their execution flow, and allows them to communicate asynchronously via signals.
-    * **Key Concepts:** Spawning child processes (`fork`, `exec`), reaping zombies (`waitpid`), registering signal handlers (`sigaction`, `kill`) and setting a signal mask (`sigprocmask`)
-3.  **MMap (Memory Mapping)**
-    * An exercise in memory management using the `mmap` system call. This program shows how to map a file or device into memory, allowing file contents to be accessed directly via memory pointers, which is a key concept in OS memory architecture.
-    * **Key Concepts:** Virtual memory, file I/O optimization, `mmap()`, `munmap()`, multiple processes synchronisation, `pthread_mutex_t`, `pthread_mutexattr_setpshared`
-4.  **Multi-thread Datagram Server**
-    * A network programming project focusing on UDP (Datagram) communication and concurrency. This server uses multiple threads to handle incoming datagrams simultaneously, demonstrating concurrent execution and synchronization in a networking context.
-    * **Key Concepts:** Connectionless protocols (UDP), threading (`pthread_create`), thread synchronization (mutexes/condition variables), and socket datagrams.
-5.  **Tcp Linux Server**
-    * A classic TCP server implementation. It demonstrates reliable, connection-oriented network communication using sockets. This includes handling client connections, reading/writing streams of data, and managing network file descriptors.
-    * **Key Concepts:** Socket binding/listening, accepting connections (`socket`, `bind`, `listen`, `accept`), and stream data transfer.
+Builds as `program`. It accepts one or more paths with `-p`, an optional recursion depth with `-d`, and an optional extension filter with `-e`. For example:
 
-## How to Build and Run
+```sh
+cd "Directory Scan"
+make
+./program -p . -d 2 -e .c
+```
 
-These projects are built using `make`. You will need a Unix-like environment (like macOS or Linux) with a C compiler (like `gcc` or `clang`) and `make` installed.
+The `-o` option sends the listing to the file named by `L1_OUTPUTFILE` when that environment variable is set; otherwise, output goes to the terminal. Put `-o` at the end of the command. The current implementation lists entry paths and file types and it can list symbolic links.
 
-1.  **Navigate to a project directory:**
-    Open your terminal and use the `cd` command to enter the directory of the project you want to run. For example:
-    ```bash
-    cd "Directory Scan"
-    ```
+### Processes and Signals
 
-2.  **Compile the code:**
-    Each project contains a `Makefile`. To compile the program, simply type:
-    ```bash
-    make all
-    ```
-    This will execute the instructions in the Makefile and generate the executable file.
+Builds as `program` and takes the number of child processes:
 
-3.  **Run the executable:**
-    After compiling, you can run the generated program. The name of the executable might vary depending on the project (check the Makefile or the output of the `make` command), but typically you run it like this:
-    ```bash
-    ./<executable_name>
-    ```
-    *(Note: You may need to provide specific arguments depending on the program's requirements. Review the `main.c` or any provided text files `Task.txt` in the project folder for specific usage instructions.)*
+```sh
+cd "Processes and Signals"
+make
+./program 4
+```
 
-4.  **Clean up (Optional):**
-    To remove the compiled executable and any object files, you can usually run:
-    ```bash
-    make clean
-    ```
+The parent starts the children and signals which child should work. A `SIGUSR1` received by the parent moves work to the next child; `Ctrl+C` (`SIGINT`) tells the children to stop and write a PID-named text file before exiting.
+
+### MMap
+
+Builds as `program`. Pass it a file and the number of child processes:
+
+```sh
+cd MMap
+make
+./program file 4
+```
+
+The program maps the file into memory, prints its contents, and has child processes count byte values in separate portions of the mapping. They combine their counts in shared memory, protected by a process-shared mutex. A child may abort during reporting, in which case the parent reports that the calculation did not finish.
+
+### Multi-thread Datagram Server
+
+Builds as `server` and takes a UDP port:
+
+```sh
+cd "Multi-thread Datagram Server"
+make
+./server 9000
+```
+
+Send reports to that port in the form `XX YY P division-name`, where the coordinates are from `00` to `99`, and `P` is `0` (enemy) or `1` (ally). Four worker threads process reports from a shared, bounded stack and update a shared 100-by-100 map. The server also prints the map periodically. It runs until stopped.
+
+### Tcp Linux Server
+
+Builds as `program` and takes a TCP port:
+
+```sh
+cd "Tcp Linux Server"
+make
+./program 8888
+```
+
+The server tracks ownership of 20 cities, accepts up to four clients, and uses `epoll` to handle incoming connections and messages. A client sends four-byte updates such as `p05\n` (city 5 becomes Persian) or `g05\n` (city 5 becomes Greek). Ownership changes are sent to the other connected clients. On `Ctrl+C`, the server closes its clients and prints the final ownership list. A compiled client is included; run it with `./client <SERVER_ADDRESS> <PORT_NUMBER>`.
+
+## Building
+
+These are POSIX/Linux C programs. Build a project from its directory with `make`; the output executable is named `program` in all but the UDP project, which produces `server`. Use `make clean` in that directory to remove its executable.
